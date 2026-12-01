@@ -5,7 +5,7 @@ import Link from "next/link";
 import { signInWithDiscord } from "@/app/actions";
 import { rgba } from "@/lib/dither";
 import { agentById, LANDING_AGENTS, nextAgentId } from "@/lib/landing-agents";
-import { DitherShowcase } from "@/components/landing/DitherShowcase";
+import { DitherHero } from "@/components/landing/DitherHero";
 import { DitherWaves } from "@/components/landing/DitherWaves";
 
 // Shared looks, from the Claude Design canvas. Colours are fixed (the landing page is
@@ -114,6 +114,7 @@ export function Landing() {
   const [userPaused, setUserPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const progressRef = useRef<HTMLSpanElement>(null);
+  const showcaseRef = useRef<HTMLDivElement>(null);
 
   const agent = agentById(agentId);
   const index = LANDING_AGENTS.findIndex((a) => a.id === agent.id);
@@ -157,14 +158,19 @@ export function Landing() {
         id="top"
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
-        className="relative flex flex-wrap items-stretch border-b border-[#1f2c37]"
+        className="relative flex flex-wrap items-stretch overflow-hidden border-b border-[#1f2c37]"
         style={{ background: "radial-gradient(900px 520px at 22% 40%, var(--accent-glow), rgba(15,25,35,0) 70%)" }}
       >
-        <div role="region" aria-roledescription="carousel" aria-label="Agent theme showcase" className="relative min-h-[520px] flex-[1_1_520px] overflow-hidden md:min-h-[760px]">
+        {/* One GPU dither scene behind the whole hero; the agent stands in the showcase column. */}
+        <DitherHero agentId={agent.id} paused={userPaused || hovering} onAdvance={advance} progressRef={progressRef} anchorRef={showcaseRef} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,25,35,0)_420px,rgba(15,25,35,0.6)_620px)] md:bg-[linear-gradient(90deg,rgba(15,25,35,0)_38%,rgba(15,25,35,0.55)_66%)]"
+        />
+        <div ref={showcaseRef} role="region" aria-roledescription="carousel" aria-label="Agent theme showcase" className="relative min-h-[520px] flex-[1_1_520px] overflow-hidden md:min-h-[760px]">
           <span aria-hidden="true" className="landing-display landing-outline pointer-events-none absolute bottom-[150px] -left-3 whitespace-nowrap text-[clamp(120px,16vw,220px)] leading-[0.8]">
             {agent.name.toUpperCase()}
           </span>
-          <DitherShowcase agentId={agent.id} paused={userPaused || hovering} onAdvance={advance} progressRef={progressRef} />
           <span role="img" aria-label={`${agent.name} agent artwork, dithered`} className="absolute inset-0" />
 
           <div className={`absolute left-8 top-8 flex flex-col gap-1.5 ${MONO} text-[11px] tracking-[0.18em]`}>
@@ -228,7 +234,7 @@ export function Landing() {
           </div>
         </div>
 
-        <div className="flex flex-[1_1_560px] items-center px-8 py-16 md:py-[72px] md:pl-12">
+        <div className="relative flex flex-[1_1_560px] items-center px-8 py-16 md:py-[72px] md:pl-12">
           <div className="flex max-w-[600px] flex-col gap-7">
             <span className={`inline-flex items-center gap-2.5 self-start border border-[#2c3a46] bg-[#121e29] px-3 py-1.5 ${MONO} text-[11px] tracking-[0.16em] text-[#b9c3c9]`}>
               <span className="h-1.5 w-1.5 rotate-45 bg-(--accent)" />
