@@ -60,6 +60,20 @@ describe("joinTeamByInviteToken", () => {
     expect(count).toBe(1);
   });
 
+  it("reports which team someone is already on when they open another team's invite", async () => {
+    const mine = await makeTeam();
+    const rivals = await testDb.team.create({ data: { name: "Rivals", division: "DIV 2" } });
+    const alice = await makeUser("Alice");
+    await joinTeamByInviteToken(mine.inviteToken, alice.id, testDb);
+
+    const result = await joinTeamByInviteToken(rivals.inviteToken, alice.id, testDb);
+
+    expect(result).toEqual({ status: "on-another-team", teamName: "GO//NEXT" });
+    const teammate = await testDb.teammate.findUnique({ where: { userId: alice.id } });
+    expect(teammate?.teamId).toBe(mine.id);
+    expect(await testDb.teammate.count({ where: { teamId: rivals.id } })).toBe(0);
+  });
+
   it("never lets a brand new teammate see another teammate's availability", async () => {
     const team = await makeTeam();
     const alice = await makeUser("Alice");

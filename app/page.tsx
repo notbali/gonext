@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
-import { AccessGate } from "@/components/AccessGate";
+import { Landing } from "@/components/Landing";
+import { NoTeamYet } from "@/components/NoTeamYet";
 import { PageHeader } from "@/components/PageHeader";
 import { ScheduleLayout } from "@/components/ScheduleLayout";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
@@ -21,20 +22,11 @@ export default async function SchedulePage({
   const today = new Date();
   const season = getSeason(today);
   const weekReference = addWeeks(nowInTeamTimezone(), weekOffset);
-  const [session, schedule] = await Promise.all([auth(), getScheduleData(weekReference, today)]);
+  const session = await auth();
+  const schedule = session?.teamId ? await getScheduleData(session.teamId, weekReference, today) : null;
 
-  if (!schedule) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-body text-text-muted">
-        No team has been seeded yet — run{" "}
-        <code className="mx-1 rounded bg-surface px-1.5 py-0.5">npx prisma db seed</code>.
-      </div>
-    );
-  }
-
-  if (!session?.teammateId) {
-    return <AccessGate isSignedIn={Boolean(session?.user)} />;
-  }
+  if (!session?.user) return <Landing />;
+  if (!session.teammateId || !schedule) return <NoTeamYet userName={session.user.name} />;
 
   const myDefaults = (
     await db.weeklyDefault.findMany({ where: { teammateId: session.teammateId } })

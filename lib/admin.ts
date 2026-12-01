@@ -41,6 +41,9 @@ function discordIdOf(user: UserWithAccounts) {
 }
 
 export type AdminOverview = {
+  /** Every team, by name, for the console's team picker. */
+  teams: { id: string; name: string; memberCount: number }[];
+  /** The team being viewed: the one asked for, else the first by name. */
   team: { id: string; name: string; division: string; inviteToken: string } | null;
   teammates: {
     id: string;
@@ -54,16 +57,19 @@ export type AdminOverview = {
   unassignedUsers: { id: string; name: string; image: string | null; discordId: string | null }[];
 };
 
-/** Everyone who has ever signed in: the team's teammates (any state) plus users not on it. */
-export async function getAdminOverview(db: PrismaClient = defaultDb): Promise<AdminOverview> {
-  const [team, unassigned] = await Promise.all([
-    db.team.findFirst({
-      include: {
-        teammates: {
-          orderBy: { order: "asc" },
-          include: { user: { include: { accounts: discordAccounts } } },
-        },
-      },
+/**
+ * The operator's view: every team, plus one team's teammates (any state) and everyone
+ * who has signed in but isn't on any team. `selectedTeamId` picks the team; unknown or
+ * null falls back to the first team by name.
+ */
+export async function getAdminOverview(
+  selectedTeamId: string | null = null,
+  db: PrismaClient = defaultDb,
+): Promise<AdminOverview> {
+  const [teams, unassigned] = await Promise.all([
+    db.team.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, _count: { select: { teammates: true } } },
     }),
     db.user.findMany({
       where: { teammate: null },
@@ -72,7 +78,21 @@ export async function getAdminOverview(db: PrismaClient = defaultDb): Promise<Ad
     }),
   ]);
 
+  const teamId = teams.find((t) => t.id === selectedTeamId)?.id ?? teams[0]?.id;
+  const team = teamId
+    ? await db.team.findUnique({
+        where: { id: teamId },
+        include: {
+          teammates: {
+            orderBy: { order: "asc" },
+            include: { user: { include: { accounts: discordAccounts } } },
+          },
+        },
+      })
+    : null;
+
   return {
+    teams: teams.map((t) => ({ id: t.id, name: t.name, memberCount: t._count.teammates })),
     team: team && { id: team.id, name: team.name, division: team.division, inviteToken: team.inviteToken },
     teammates: (team?.teammates ?? []).map((t) => ({
       id: t.id,

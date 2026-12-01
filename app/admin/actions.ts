@@ -21,14 +21,14 @@ function assertFound(result: UpdateTeammateResult) {
   if (result.status === "not-found") throw new Error("That teammate no longer exists.");
 }
 
-export async function adminAddUserToTeam(userId: string) {
+/** Team first so the console can bind it to the team being viewed. */
+export async function adminAddUserToTeam(teamId: string, userId: string) {
   await requireAdmin();
-  const team = await db.team.findFirst({ select: { id: true } });
-  if (!team) throw new Error("There is no team yet.");
 
-  const result = await addUserToTeam(userId, team.id, db);
+  const result = await addUserToTeam(userId, teamId, db);
+  if (result.status === "team-not-found") throw new Error("That team no longer exists.");
   if (result.status === "user-not-found") throw new Error("That user no longer exists.");
-  if (result.status === "already-on-team") throw new Error("That user is already on the team.");
+  if (result.status === "already-on-team") throw new Error("That user is already on a team.");
   revalidateAll();
 }
 

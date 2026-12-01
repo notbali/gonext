@@ -34,13 +34,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = appViewport;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [session, team] = await Promise.all([
-    auth(),
-    db.team.findFirst({ select: { id: true } }),
-  ]);
+  const session = await auth();
 
   const today = new Date();
-  const schedule = session?.teammateId ? await getScheduleData(today, today, db, 1) : null;
+  const schedule = session?.teamId ? await getScheduleData(session.teamId, today, today, db, 1) : null;
   const faviconSignals = schedule && session?.teammateId
     ? getFaviconSignals(schedule, session.teammateId)
     : null;
@@ -69,14 +66,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             />
           )}
           <ToastProvider>
-            {team && (
-              <TopNav
-                  isSignedIn={Boolean(session?.user)}
-                userName={session?.user?.name}
-                userImage={session?.user?.image}
-                isAdmin={session?.isAdmin ?? false}
-              />
-            )}
+            <TopNav
+              isSignedIn={Boolean(session?.user)}
+              userName={session?.user?.name}
+              userImage={session?.user?.image}
+              isAdmin={session?.isAdmin ?? false}
+            />
             <RouteTransition>{children}</RouteTransition>
           </ToastProvider>
         </SeasonProvider>

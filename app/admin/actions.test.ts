@@ -45,7 +45,7 @@ describe("admin actions reject non-admins", () => {
     const alice = await makeTeammate(team.id, "Alice", { isCoach: true });
     const stray = await testDb.user.create({ data: { name: "Stray" } });
 
-    await expect(adminAddUserToTeam(stray.id)).rejects.toThrow(DENIED);
+    await expect(adminAddUserToTeam(team.id, stray.id)).rejects.toThrow(DENIED);
     await expect(adminDeactivateTeammate(alice.id)).rejects.toThrow(DENIED);
     await expect(adminReactivateTeammate(alice.id)).rejects.toThrow(DENIED);
     await expect(adminPromoteTeammate(alice.id)).rejects.toThrow(DENIED);
@@ -64,27 +64,28 @@ describe("as an admin", () => {
     auth.mockResolvedValue({ isAdmin: true, isCoach: false, teammateId: null });
   });
 
-  it("adds an unassigned user to the team", async () => {
-    const team = await makeTeam();
+  it("adds an unassigned user to the team the admin picked", async () => {
+    await makeTeam(); // an earlier team, which findFirst() would have picked
+    const picked = await makeTeam();
     const stray = await testDb.user.create({ data: { name: "Stray" } });
 
-    await adminAddUserToTeam(stray.id);
+    await adminAddUserToTeam(picked.id, stray.id);
 
     const created = await testDb.teammate.findUnique({ where: { userId: stray.id } });
-    expect(created?.teamId).toBe(team.id);
+    expect(created?.teamId).toBe(picked.id);
   });
 
-  it("throws when adding a user who is already on the team", async () => {
+  it("throws when adding a user who is already on a team", async () => {
     const team = await makeTeam();
     const alice = await makeTeammate(team.id, "Alice");
 
-    await expect(adminAddUserToTeam(alice.userId)).rejects.toThrow("That user is already on the team.");
+    await expect(adminAddUserToTeam(team.id, alice.userId)).rejects.toThrow("That user is already on a team.");
   });
 
-  it("throws when there is no team to add to", async () => {
+  it("throws when the team no longer exists", async () => {
     const stray = await testDb.user.create({ data: { name: "Stray" } });
 
-    await expect(adminAddUserToTeam(stray.id)).rejects.toThrow("There is no team yet.");
+    await expect(adminAddUserToTeam("gone", stray.id)).rejects.toThrow("That team no longer exists.");
   });
 
   it("can deactivate a coach, which a coach can't do on the roster page", async () => {

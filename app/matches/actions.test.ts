@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetTestDb, testDb } from "../../tests/test-db";
+import { makeLoneUser, makeTeam, makeTeammate, sessionFor } from "../../tests/fixtures";
 
 vi.mock("@/lib/db", () => ({ db: testDb }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -14,8 +15,26 @@ beforeEach(async () => {
   auth.mockReset();
 });
 
-async function makeTeam() {
-  return testDb.team.create({ data: { name: "GO//NEXT", division: "DIV 2" } });
+/** Signs in as a Coach of a fresh team and returns that team. */
+async function asCoach(teamName = "GO//NEXT") {
+  const team = await makeTeam(teamName);
+  const coach = await makeTeammate(team.id, `${teamName} coach`, { isCoach: true });
+  auth.mockResolvedValue(sessionFor(coach));
+  return team;
+}
+
+/** Signs in as a non-Coach teammate of a fresh team and returns that team. */
+async function asPlayer() {
+  const team = await makeTeam();
+  const player = await makeTeammate(team.id, "Player");
+  auth.mockResolvedValue(sessionFor(player));
+  return team;
+}
+
+/** A second team the signed-in coach has nothing to do with. */
+async function otherTeamMatch(date = new Date("2026-09-14T19:00:00")) {
+  const rival = await makeTeam("Rivals");
+  return testDb.match.create({ data: { teamId: rival.id, date } });
 }
 
 function matchFormData(
@@ -30,12 +49,10 @@ function matchFormData(
 
 describe("createMatch", () => {
   it("throws when the caller is not a coach", async () => {
-    auth.mockResolvedValue({ isCoach: false });
-    await makeTeam();
+    await asPlayer();
 
     await expect(createMatch(matchFormData())).rejects.toThrow("Only a coach can manage matches.");
-    const matches = await testDb.match.findMany();
-    expect(matches).toHaveLength(0);
+    expect(await testDb.match.findMany()).toHaveLength(0);
   });
 
   it("throws when there is no session", async () => {
@@ -45,24 +62,34 @@ describe("createMatch", () => {
     await expect(createMatch(matchFormData())).rejects.toThrow("Only a coach can manage matches.");
   });
 
-  it("throws when required fields are missing", async () => {
-    auth.mockResolvedValue({ isCoach: true });
+  it("throws when the signed-in user isn't on any team", async () => {
+    const { session } = await makeLoneUser();
+    auth.mockResolvedValue({ ...session, isCoach: true }); // a stale/forged flag isn't enough
     await makeTeam();
+
+    await expect(createMatch(matchFormData())).rejects.toThrow("Only a coach can manage matches.");
+    expect(await testDb.match.findMany()).toHaveLength(0);
+  });
+
+  it("throws when a coach has been deactivated", async () => {
+    const team = await makeTeam();
+    const coach = await makeTeammate(team.id, "Benched", { isCoach: true, active: false });
+    auth.mockResolvedValue(sessionFor(coach));
+
+    await expect(createMatch(matchFormData())).rejects.toThrow("Only a coach can manage matches.");
+  });
+
+  it("throws when required fields are missing", async () => {
+    await asCoach();
 
     await expect(createMatch(matchFormData({ date: "" }))).rejects.toThrow(
       "Date and time are required.",
     );
   });
 
-  it("throws when there is no team yet", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-
-    await expect(createMatch(matchFormData())).rejects.toThrow("No team found.");
-  });
-
-  it("creates a non-playoffs match by default on the existing team when the caller is a coach", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+  it("creates the match on the coach's own team, not whichever team exists first", async () => {
+    await makeTeam("Rivals"); // created first, so findFirst() would pick it
+    const team = await asCoach("Mine");
 
     await createMatch(matchFormData({ date: "2026-09-14", time: "19:00" }));
 
@@ -77,8 +104,7 @@ describe("createMatch", () => {
   });
 
   it("creates a Playoffs match when the checkbox is set", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
 
     await createMatch(matchFormData({ isPlayoffs: true }));
 
@@ -87,19 +113,16 @@ describe("createMatch", () => {
   });
 
   it("allows up to 2 non-playoffs matches in the same week", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
 
     await createMatch(matchFormData({ date: "2026-09-14" }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
 
-    const matches = await testDb.match.findMany();
-    expect(matches).toHaveLength(2);
+    expect(await testDb.match.findMany()).toHaveLength(2);
   });
 
   it("rejects a 3rd non-playoffs match in the same week", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
     await createMatch(matchFormData({ date: "2026-09-14" }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
 
@@ -109,9 +132,23 @@ describe("createMatch", () => {
     expect(await testDb.match.findMany()).toHaveLength(2);
   });
 
+  it("counts the weekly cap per team, not across every team", async () => {
+    const rival = await makeTeam("Rivals");
+    await testDb.match.createMany({
+      data: [
+        { teamId: rival.id, date: new Date("2026-09-14T23:00:00Z") },
+        { teamId: rival.id, date: new Date("2026-09-15T23:00:00Z") },
+      ],
+    });
+    const team = await asCoach("Mine");
+
+    await createMatch(matchFormData({ date: "2026-09-16" }));
+
+    expect(await testDb.match.count({ where: { teamId: team.id } })).toBe(1);
+  });
+
   it("does not reject a 3rd match in the same week if it's flagged Playoffs", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
     await createMatch(matchFormData({ date: "2026-09-14" }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
 
@@ -121,8 +158,7 @@ describe("createMatch", () => {
   });
 
   it("allows a non-playoffs match in the same week as an existing Playoffs match", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
     await createMatch(matchFormData({ date: "2026-09-14", isPlayoffs: true }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
 
@@ -132,8 +168,7 @@ describe("createMatch", () => {
   });
 
   it("allows the 2-match cap to reset in a different week", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
     await createMatch(matchFormData({ date: "2026-09-14" }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
 
@@ -145,8 +180,7 @@ describe("createMatch", () => {
 
 describe("updateMatch", () => {
   it("throws when the caller is not a coach", async () => {
-    auth.mockResolvedValue({ isCoach: false });
-    const team = await makeTeam();
+    const team = await asPlayer();
     const match = await testDb.match.create({
       data: { teamId: team.id, date: new Date("2026-09-14T19:00:00") },
     });
@@ -158,9 +192,19 @@ describe("updateMatch", () => {
     expect(unchanged?.date).toEqual(new Date("2026-09-14T19:00:00"));
   });
 
+  it("refuses to edit another team's match", async () => {
+    await asCoach("Mine");
+    const theirs = await otherTeamMatch();
+
+    await expect(updateMatch(theirs.id, matchFormData({ date: "2026-09-15" }))).rejects.toThrow(
+      "That match isn't on your team.",
+    );
+    const unchanged = await testDb.match.findUnique({ where: { id: theirs.id } });
+    expect(unchanged?.date).toEqual(new Date("2026-09-14T19:00:00"));
+  });
+
   it("updates the match when the caller is a coach", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+    const team = await asCoach();
     const match = await testDb.match.create({
       data: { teamId: team.id, date: new Date("2026-09-14T19:00:00") },
     });
@@ -173,8 +217,7 @@ describe("updateMatch", () => {
   });
 
   it("does not count the match against its own week's cap when re-saved unchanged", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+    const team = await asCoach();
     const match = await testDb.match.create({
       data: { teamId: team.id, date: new Date("2026-09-14T19:00:00") },
     });
@@ -186,8 +229,7 @@ describe("updateMatch", () => {
   });
 
   it("rejects moving a match into a week that already has 2 non-playoffs matches", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+    const team = await asCoach();
     await createMatch(matchFormData({ date: "2026-09-14" }));
     await createMatch(matchFormData({ date: "2026-09-15" }));
     const other = await testDb.match.create({
@@ -202,35 +244,38 @@ describe("updateMatch", () => {
 
 describe("deleteMatch", () => {
   it("throws when the caller is not a coach", async () => {
-    auth.mockResolvedValue({ isCoach: false });
-    const team = await makeTeam();
+    const team = await asPlayer();
     const match = await testDb.match.create({
       data: { teamId: team.id, date: new Date("2026-09-14T19:00:00") },
     });
 
     await expect(deleteMatch(match.id)).rejects.toThrow("Only a coach can manage matches.");
-    const stillThere = await testDb.match.findUnique({ where: { id: match.id } });
-    expect(stillThere).not.toBeNull();
+    expect(await testDb.match.findUnique({ where: { id: match.id } })).not.toBeNull();
+  });
+
+  it("refuses to delete another team's match", async () => {
+    await asCoach("Mine");
+    const theirs = await otherTeamMatch();
+
+    await expect(deleteMatch(theirs.id)).rejects.toThrow("That match isn't on your team.");
+    expect(await testDb.match.findUnique({ where: { id: theirs.id } })).not.toBeNull();
   });
 
   it("deletes the match when the caller is a coach", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+    const team = await asCoach();
     const match = await testDb.match.create({
       data: { teamId: team.id, date: new Date("2026-09-14T19:00:00") },
     });
 
     await deleteMatch(match.id);
 
-    const gone = await testDb.match.findUnique({ where: { id: match.id } });
-    expect(gone).toBeNull();
+    expect(await testDb.match.findUnique({ where: { id: match.id } })).toBeNull();
   });
 });
 
 describe("setWeekMap", () => {
   it("throws when the caller is not a coach", async () => {
-    auth.mockResolvedValue({ isCoach: false });
-    await makeTeam();
+    await asPlayer();
 
     await expect(setWeekMap("2026-09-14", "ASCENT")).rejects.toThrow(
       "Only a coach can manage matches.",
@@ -238,9 +283,9 @@ describe("setWeekMap", () => {
     expect(await testDb.weekMap.findMany()).toHaveLength(0);
   });
 
-  it("creates a WeekMap for a week that doesn't have one yet", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+  it("creates a WeekMap on the coach's own team", async () => {
+    await makeTeam("Rivals"); // created first, so findFirst() would pick it
+    const team = await asCoach("Mine");
 
     await setWeekMap("2026-09-14", "ASCENT");
 
@@ -254,8 +299,7 @@ describe("setWeekMap", () => {
   });
 
   it("overwrites the existing map when the week already has one set", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
     await setWeekMap("2026-09-14", "ASCENT");
 
     await setWeekMap("2026-09-14", "BIND");
@@ -266,8 +310,7 @@ describe("setWeekMap", () => {
   });
 
   it("refuses a week Riot's stage schedule already assigns", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    await makeTeam();
+    await asCoach();
 
     await expect(setWeekMap("2026-11-02", "ASCENT")).rejects.toThrow(
       "Week 3 of V26A6 is already SUNSET.",
@@ -277,22 +320,27 @@ describe("setWeekMap", () => {
 });
 
 describe("setMatchResult", () => {
-  async function pastMatch() {
-    const team = await makeTeam();
-    return testDb.match.create({ data: { teamId: team.id, date: new Date("2020-01-01T00:00:00Z") } });
-  }
+  const PLAYED = new Date("2020-01-01T00:00:00Z");
 
   it("throws when the caller is not a coach", async () => {
-    auth.mockResolvedValue({ isCoach: false });
-    const match = await pastMatch();
+    const team = await asPlayer();
+    const match = await testDb.match.create({ data: { teamId: team.id, date: PLAYED } });
 
     await expect(setMatchResult(match.id, "WIN")).rejects.toThrow("Only a coach can manage matches.");
     expect((await testDb.match.findUniqueOrThrow({ where: { id: match.id } })).result).toBeNull();
   });
 
+  it("refuses to record a result on another team's match", async () => {
+    await asCoach("Mine");
+    const theirs = await otherTeamMatch(PLAYED);
+
+    await expect(setMatchResult(theirs.id, "LOSS")).rejects.toThrow("That match isn't on your team.");
+    expect((await testDb.match.findUniqueOrThrow({ where: { id: theirs.id } })).result).toBeNull();
+  });
+
   it("records a win or a loss on a played match", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const match = await pastMatch();
+    const team = await asCoach();
+    const match = await testDb.match.create({ data: { teamId: team.id, date: PLAYED } });
 
     await setMatchResult(match.id, "LOSS");
     expect((await testDb.match.findUniqueOrThrow({ where: { id: match.id } })).result).toBe("LOSS");
@@ -302,8 +350,8 @@ describe("setMatchResult", () => {
   });
 
   it("clears a result", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const match = await pastMatch();
+    const team = await asCoach();
+    const match = await testDb.match.create({ data: { teamId: team.id, date: PLAYED } });
     await setMatchResult(match.id, "WIN");
 
     await setMatchResult(match.id, null);
@@ -311,16 +359,15 @@ describe("setMatchResult", () => {
   });
 
   it("refuses a result for a match that hasn't started", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const team = await makeTeam();
+    const team = await asCoach();
     const future = await testDb.match.create({ data: { teamId: team.id, date: new Date("2099-01-01T00:00:00Z") } });
 
     await expect(setMatchResult(future.id, "WIN")).rejects.toThrow(/hasn't been played/i);
   });
 
   it("rejects anything other than WIN, LOSS or null", async () => {
-    auth.mockResolvedValue({ isCoach: true });
-    const match = await pastMatch();
+    const team = await asCoach();
+    const match = await testDb.match.create({ data: { teamId: team.id, date: PLAYED } });
     await expect(setMatchResult(match.id, "DRAW" as never)).rejects.toThrow(/result/i);
   });
 });

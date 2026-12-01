@@ -87,16 +87,15 @@ function isThisOctober(date: Date, now: Date): boolean {
 export default async function MatchesPage() {
   const session = await auth();
 
-  const team = await db.team.findFirst({
-    include: { matches: { orderBy: { date: "asc" } }, weekMaps: true },
-  });
+  const team = session?.teamId
+    ? await db.team.findUnique({
+        where: { id: session.teamId },
+        include: { matches: { orderBy: { date: "asc" } }, weekMaps: true },
+      })
+    : null;
 
-  if (!team) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center text-body text-text-muted">
-        No team has been seeded yet.
-      </div>
-    );
+  if (!session?.teammateId || !team) {
+    return <AccessGate isSignedIn={Boolean(session?.user)} />;
   }
 
   const isCoach = session?.isCoach ?? false;
@@ -116,10 +115,6 @@ export default async function MatchesPage() {
     .reverse()
     .map(toRow);
 
-  if (!session?.teammateId) {
-    return <AccessGate isSignedIn={Boolean(session?.user)} />;
-  }
-
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
   const proto = requestHeaders.get("x-forwarded-proto") ?? "https";
@@ -127,7 +122,7 @@ export default async function MatchesPage() {
 
   // Two weeks is far enough ahead for a Premier schedule; beyond that little is set.
   const today = nowInTeamTimezone();
-  const schedule = isCoach ? await getScheduleData(today, now, db, 2) : null;
+  const schedule = isCoach ? await getScheduleData(team.id, today, now, db, 2) : null;
   const suggestions = schedule ? suggestMatchTimes(schedule.teammates, schedule.weekDates, today) : [];
 
   const weeks = weeksToAssign(today, weekMaps, WEEKS_AHEAD);

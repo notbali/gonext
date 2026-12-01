@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/lib/generated/prisma/client";
 export type JoinTeamResult =
   | { status: "invalid-token" }
   | { status: "already-joined"; teammateId: string }
+  | { status: "on-another-team"; teamName: string }
   | { status: "joined"; teammateId: string };
 
 /**
@@ -22,7 +23,14 @@ export async function joinTeamByInviteToken(
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT id FROM "Team" WHERE id = ${team.id} FOR UPDATE`;
 
-    const existing = await tx.teammate.findUnique({ where: { userId } });
+    // A Discord account belongs to one team; joining a second never moves it.
+    const existing = await tx.teammate.findUnique({
+      where: { userId },
+      include: { team: { select: { name: true } } },
+    });
+    if (existing && existing.teamId !== team.id) {
+      return { status: "on-another-team", teamName: existing.team.name };
+    }
     if (existing) return { status: "already-joined", teammateId: existing.id };
 
     const teammateCount = await tx.teammate.count({ where: { teamId: team.id } });

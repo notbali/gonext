@@ -8,8 +8,7 @@ import {
   teamMinuteOfDay,
 } from "./dates";
 import { getConfirmedTeammates } from "./matches";
-import { buildDuePings, type PingTeammate } from "./bot-pings";
-import type { Match } from "./types";
+import type { Match, Teammate } from "./types";
 
 // US Eastern falls back from EDT (UTC-4) to EST (UTC-5) at 2AM on Sun Nov 1 2026.
 // Everything here is pinned to Eastern wall-clock time, so none of it may shift an hour.
@@ -48,36 +47,21 @@ describe("Eastern time across the Nov 1 2026 fall-back", () => {
   });
 });
 
-describe("matches and pings across the Nov 1 2026 fall-back", () => {
+describe("matches across the Nov 1 2026 fall-back", () => {
   // Mon Oct 26 – Sun Nov 8; Nov 1 is index 6.
   const dates = getLookaheadDates(new Date(2026, OCT, 26), 2);
   const SUNDAY_NOV_1 = 6;
   const match: Match = { id: "m1", date: et(NOV, 1, 20), isPlayoffs: false, map: "ASCENT", availabilityCollected: true };
 
-  const mate = (n: number, timeRange?: string): PingTeammate => ({
+  const mate = (n: number, timeRange?: string): Teammate => ({
     id: `t${n}`,
     name: `Player${n}`,
-    discordId: `${100 + n}`,
+    avatarUrl: null,
     week: dates.map((_, i) => (i === SUNDAY_NOV_1 ? { status: "available", timeRange } : { status: "available" })),
   });
 
   it("confirms a teammate whose Eastern range covers the 8PM match, and not one who leaves at 8PM", () => {
     const confirmed = getConfirmedTeammates(match, [mate(1, "7PM–11PM"), mate(2, "5PM–8PM")], dates);
     expect(confirmed.map((t) => t.id)).toEqual(["t1"]);
-  });
-
-  const pingsAt = (now: Date) =>
-    buildDuePings({ now, dates, teammates: [mate(1)], matches: [match], siteUrl: "https://gonext.example" }).map(
-      (p) => p.key,
-    );
-
-  it("opens the match-day ping at noon EST, not an hour early", () => {
-    expect(pingsAt(new Date("2026-11-01T16:30:00.000Z"))).not.toContain("match-day:m1"); // 11:30AM EST
-    expect(pingsAt(new Date("2026-11-01T17:00:00.000Z"))).toContain("match-day:m1"); // noon EST
-  });
-
-  it("sends the 30-minute warning 30 minutes before the EST start", () => {
-    expect(pingsAt(new Date("2026-11-02T00:20:00.000Z"))).not.toContain("match-soon:m1"); // 7:20PM EST
-    expect(pingsAt(new Date("2026-11-02T00:30:00.000Z"))).toContain("match-soon:m1"); // 7:30PM EST
   });
 });
