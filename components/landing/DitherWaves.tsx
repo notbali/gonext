@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { paletteFor, smoothstep, waveValue } from "@/lib/dither";
+import { scenePalette } from "@/lib/hero-scene";
 import { agentById } from "@/lib/landing-agents";
-import { DotBatch, prefersReducedMotion, prepareSurface } from "./canvas";
+import { createDitherScene } from "./dither-gl";
+import { prefersReducedMotion } from "./DitherHero";
 
 const FRAME_MS = 40;
 
-/** A full-bleed field of slowly drifting dither waves in the active agent's colours. */
+/** A full-bleed field of slowly drifting dither waves in the active agent's colours, drawn on the GPU. */
 export function DitherWaves({ agentId }: { agentId: string }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const agent$ = useRef(agentId);
   const dirty = useRef(true);
   useEffect(() => {
@@ -18,52 +19,42 @@ export function DitherWaves({ agentId }: { agentId: string }) {
   }, [agentId]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const host = hostRef.current;
+    if (!host || typeof requestAnimationFrame === "undefined") return;
+    const scene = createDitherScene(host);
+    if (!scene) return;
+    scene.resize();
+
     let inView = true;
     const seen = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver((entries) => { inView = entries[0]?.isIntersecting ?? true; })
       : null;
-    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { dirty.current = true; }) : null;
-    if (canvas) {
-      seen?.observe(canvas);
-      resize?.observe(canvas);
-    }
-    if (typeof requestAnimationFrame === "undefined") return;
+    const resize = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => { scene.resize(); dirty.current = true; })
+      : null;
+    seen?.observe(host);
+    resize?.observe(host);
 
     let raf = 0;
     let last = 0;
     const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
       const reduced = prefersReducedMotion();
       const due = !reduced && now - last >= FRAME_MS;
-      if (inView && !document.hidden && (dirty.current || due)) {
-        const surface = prepareSurface(canvas);
-        if (surface) {
-          const agent = agentById(agent$.current);
-          const palette = paletteFor(agent);
-          const time = reduced ? 0 : now / 1000;
-          const batch = new DotBatch(surface);
-          for (let y = 0; y < surface.rows; y++) {
-            const Y = y * surface.cell;
-            const fade = 0.75 * (0.3 + 0.7 * smoothstep(0, surface.H, Y));
-            for (let x = 0; x < surface.cols; x++) {
-              const v = waveValue(x * surface.cell, Y, agent.seed, time) * fade;
-              if (v > 0.02) batch.add(x, y, v, palette);
-            }
-          }
-          batch.flush();
-        }
-        last = now;
-        dirty.current = false;
-      }
-      raf = requestAnimationFrame(frame);
+      if (!inView || document.hidden || !(dirty.current || due)) return;
+      const agent = agentById(agent$.current);
+      scene.render({ time: reduced ? 0 : now / 1000, seed: agent.seed, waveGain: 0.75, palette: scenePalette(agent) });
+      last = now;
+      dirty.current = false;
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       seen?.disconnect();
       resize?.disconnect();
+      scene.destroy();
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />;
+  return <div ref={hostRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />;
 }
