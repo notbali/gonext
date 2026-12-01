@@ -498,3 +498,101 @@ body {
 .availability-grid-inner {
   min-width: calc(var(--grid-label-col) + 7 * var(--grid-day-col));
 }
+
+/* ---- Public landing page (components/Landing.tsx) ----------------------
+   Always dark, accent driven by --accent* variables the page sets from the
+   active agent, so every accent repaints together when the showcase rotates. */
+.landing-display {
+  font-family: var(--font-dragz), var(--font-jetbrains-mono), monospace;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.landing-chrome {
+  background: linear-gradient(180deg, #fff 0%, #ece8e1 44%, #8b99a3 50%, #ece8e1 58%, #fff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--accent-line);
+}
+.landing,
+.landing * {
+  transition-property: color, background-color, border-color, outline-color, box-shadow;
+  transition-duration: 600ms;
+  transition-timing-function: var(--e-out);
+}
+.landing :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.landing-press {
+  transition: transform var(--d-micro) var(--e-snap), filter var(--d-micro) var(--e-snap),
+    color 600ms var(--e-out), background-color 600ms var(--e-out), border-color 600ms var(--e-out);
+}
+.landing-press:hover {
+  transform: translateY(calc(var(--lift) * -1));
+  filter: brightness(1.08);
+}
+.landing-press:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+.landing-ghost:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+.landing-card {
+  transition: border-color var(--d-ui) var(--e-snap), transform var(--d-ui) var(--e-snap),
+    background-color 600ms var(--e-out);
+}
+.landing-card:hover {
+  transform: translateY(calc(var(--lift) * -1));
+  border-color: var(--accent) !important;
+}
+.landing-nav a {
+  position: relative;
+  padding: 8px 0;
+  color: #b9c3c9;
+  text-decoration: none;
+}
+.landing-nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--d-ui) var(--e-out);
+}
+.landing-nav a:hover {
+  color: #fff;
+}
+.landing-nav a:hover::after {
+  transform: scaleX(1);
+}
+.landing-links a {
+  color: #b9c3c9;
+  text-decoration: none;
+}
+.landing-links a:hover {
+  color: var(--accent);
+}
+.landing-seg:hover span:first-child {
+  color: #ece8e1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing,
+  .landing *,
+  .landing-press,
+  .landing-card,
+  .landing-nav a::after {
+    transition: none !important;
+  }
+  .landing-press:hover,
+  .landing-card:hover {
+    transform: none;
+  }
+}

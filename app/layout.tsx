@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { TopNav } from "@/components/TopNav";
@@ -26,6 +27,13 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+// Display face for the public landing page (logo and headlines).
+const dragz = localFont({
+  src: "./fonts/62DRAGZ.otf",
+  variable: "--font-dragz",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "GO//NEXT — Premier Scheduler",
   description: "Team availability scheduling for VALORANT Premier teams.",
@@ -47,7 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-season={season ?? undefined}
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${dragz.variable} h-full`}
       // The theme script below sets data-theme before React hydrates.
       suppressHydrationWarning
     >
@@ -66,12 +74,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             />
           )}
           <ToastProvider>
-            <TopNav
-              isSignedIn={Boolean(session?.user)}
-              userName={session?.user?.name}
-              userImage={session?.user?.image}
-              isAdmin={session?.isAdmin ?? false}
-            />
+            {/* Signed-out visitors get the landing page's own nav, or a gate with its own sign-in. */}
+            {session?.user && (
+              <TopNav
+                isSignedIn
+                userName={session.user.name}
+                userImage={session.user.image}
+                isAdmin={session.isAdmin ?? false}
+              />
+            )}
             <RouteTransition>{children}</RouteTransition>
           </ToastProvider>
         </SeasonProvider>
