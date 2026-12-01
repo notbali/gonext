@@ -9,11 +9,15 @@ The product's name and brand, used everywhere in-app and in marketing.
 _Avoid_: SIDE::WATCH (an inconsistent working name left over in the original mockup — the mockup itself used it inconsistently; no longer used)
 
 **Teammate**:
-A member of the team whose weekly Availability is tracked on the schedule grid. A Teammate only exists because a Discord account joined via the team's Invite Link, or an Admin added a Discord account that had already signed in — there is no placeholder state, and a Teammate's name/avatar are always the linked Discord account's. Teammates are not categorized by role or position.
+A member of a team whose weekly Availability is tracked on the schedule grid. A Discord account is a Teammate on at most one team. A Teammate only exists because a Discord account created the team, joined via the team's Invite Link, or an Admin added a Discord account that had already signed in — there is no placeholder state, and a Teammate's name/avatar are always the linked Discord account's. Teammates are not categorized by role or position.
 _Avoid_: Player, member
 
+**Team**:
+A Premier roster using GO//NEXT. Anyone signed in with Discord who isn't on a team can create one at `/new` and becomes its first Coach. Everything a Teammate sees and every Coach action is confined to their own team.
+_Avoid_: Org, group
+
 **Invite Link**:
-The single shareable link (`/join/{token}`) that lets someone join the team by signing in with Discord. One per Team; a Coach can regenerate it, which invalidates the previous link. The first person to ever join a team through it becomes its Coach.
+The single shareable link (`/join/{token}`) that lets someone join the team by signing in with Discord. One per Team; a Coach can regenerate it, which invalidates the previous link. Someone already on another team can't use it. (On a team with no members yet, the first person to join becomes its Coach.)
 _Avoid_: Claim link, invite code
 
 **Coach**:
@@ -21,7 +25,7 @@ A Teammate with elevated permissions: managing the roster (removing/reactivating
 _Avoid_: IGL (IGL is a Valorant role concept we deliberately don't model — Coach is purely a permissions flag). Not the same as Admin.
 
 **Admin**:
-A site operator, above any Coach, who manages every signed-in user from `/admin`: adding someone who has signed in but isn't on the team, deactivating anyone (Coaches included), reactivating, promoting/demoting Coaches, and regenerating the Invite Link. Admin is configured via the `ADMIN_DISCORD_IDS` environment variable (Discord user ids), not stored in the database, and doesn't require being a Teammate.
+A site operator, above any Coach, who manages every team and signed-in user from `/admin`: picking a team, adding someone who has signed in but isn't on any team, deactivating anyone (Coaches included), reactivating, promoting/demoting Coaches, and regenerating the Invite Link. Admin is configured via the `ADMIN_DISCORD_IDS` environment variable (Discord user ids), not stored in the database, and doesn't require being a Teammate.
 _Avoid_: Superuser, owner
 
 **Availability**:
@@ -33,7 +37,7 @@ A Teammate's usual Availability for a weekday (e.g. every Tuesday, Available 7PM
 _Avoid_: Recurring availability, template
 
 **Note**:
-A short aside (up to 60 characters) a Teammate attaches to one day, e.g. "might be late". Shown on the grid and in Discord pings; it doesn't affect Confirmed.
+A short aside (up to 60 characters) a Teammate attaches to one day, e.g. "might be late". Shown on the grid; it doesn't affect Confirmed.
 
 **Match**:
 A scheduled Premier match window on the team's calendar — a date and time. Premier queues teams against each other within a match window rather than fixing opponents in advance, so a Match never has a known opponent ahead of time; it isn't modeled. Its Map is derived from the Week it falls in, except a Match flagged Playoffs, which has none.
@@ -42,10 +46,6 @@ _Avoid_: Fixture, opponent (there is no pre-set opponent field), Group (the old 
 **Result**:
 A played Match's outcome, `Win` or `Loss`, recorded by a Coach. Results roll up into the season **Record**, overall and per Map (Playoffs counted on its own).
 _Avoid_: Score (rounds aren't tracked)
-
-**Ping**:
-A Discord message the team's bot posts from GO//NEXT: the match-day roll call, the 30-minute warning, and the Sunday reminder about next week's unset days. The site decides what's due; the bot only posts each one once.
-_Avoid_: Notification, alert
 
 **Week**:
 The Monday–Sunday scheduling unit Riot assigns a single Map to, and up to two Matches can be played on it that week. Inside a Stage the Map comes from Riot's schedule; a Coach only sets it for a Week no Stage covers.

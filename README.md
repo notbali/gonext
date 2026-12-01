@@ -1,6 +1,6 @@
 # GoNext
 
-A VALORANT Premier coordinator for my own team: see who is available, who is confirmed, and get Discord pings so five players show up on match day.
+A VALORANT Premier coordinator for my own team: see who is available and who is confirmed, so five players show up on match day.
 
 **Live app:** [gonext.murtazalol.com](https://gonext.murtazalol.com)
 
@@ -8,17 +8,15 @@ A VALORANT Premier coordinator for my own team: see who is available, who is con
 ## What it does
 
 - **Discord login.** Sign in with your Discord account, no passwords.
-- **Invite link teams.** The only way onto a team is its invite link. The first person to join becomes the Coach, who can share the link from the Roster page.
+- **Any number of teams.** Anyone signed in can create a team at `/new` and becomes its Coach. Teammates join through the team's invite link, shared from the Roster page. Each Discord account is on one team, and every page and action is scoped to it.
 - **Roster and availability.** Everyone sees the roster and the week's matches, and each player can edit only their own row. Players mark days as Confirmed, Tentative, or Not set.
 - **Roles.** Players and Coaches, plus Admins who manage every signed in user from a hidden `/admin` page.
-- **Automatic Discord pings.** A Discord bot posts match day reminders, a 30 minute warning before a match, and a Sunday reminder for anyone with days not set next week. All times are Eastern.
 
 ## Under the hood
 
 - Auth.js with Discord OAuth. Admin access is granted by Discord user id through an environment variable, and the `/admin` page returns a 404 for everyone else.
 - Postgres through Prisma's node-postgres driver adapter, with Prisma migrations and seed data.
 - Integration tests run against a real Dockerized Postgres instead of mocks, including a join race test that only means something against real transaction behavior.
-- A bot API, `GET /api/bot/pings`, protected by a shared secret. The [bali-bot](https://github.com/notbali/bali-bot) Discord bot polls it and posts each ping once, tracked by key.
 - Deployed on Vercel with Supabase Postgres.
 
 **Stack:** Next.js, TypeScript, Prisma, PostgreSQL (Supabase), Auth.js, Vitest, Docker, Vercel
@@ -95,29 +93,6 @@ granted by Discord user id, via an environment variable rather than the database
 An Admin can add anyone who has signed in with Discord but isn't on the team yet (so new
 players just need to log in once), remove/reactivate anyone including Coaches, promote or
 demote Coaches, and regenerate the invite link.
-
-</details>
-
-<details>
-<summary><strong>Discord pings (bali-bot)</strong></summary>
-
-The site tells the Discord bot ([bali-bot](https://github.com/notbali/bali-bot)) what to post via
-`GET /api/bot/pings`, protected by a shared secret. The bot polls it every few minutes and posts
-each ping once (it remembers each ping's `key`). What goes out, all in Eastern time:
-
-- **Match day** (from noon, or 4h before an earlier match): @s confirmed teammates, says how many
-  more are needed for five, and @s Tentative / Not set teammates to fill in.
-- **30 minutes before a match**: @s confirmed teammates to get online, plus Tentative / Not set
-  ones if the team is short.
-- **Sunday from 6PM**: @s anyone with days not set next week.
-
-Setup:
-
-1. Generate a secret (`openssl rand -base64 33`) and set it as `BOT_API_SECRET` in `.env.local`
-   and the Vercel project's environment variables.
-2. In the bot's environment, set `GONEXT_URL` (e.g. `https://your-app.vercel.app`) and the same
-   value as `GONEXT_BOT_SECRET`.
-3. In Discord, run `/premier set-channel` in the team's server.
 
 </details>
 

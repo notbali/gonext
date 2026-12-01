@@ -100,7 +100,7 @@ describe("getAdminOverview", () => {
   it("returns a null team and every user as unassigned when no team exists", async () => {
     await makeUser("Stray", "999");
 
-    const overview = await getAdminOverview(testDb);
+    const overview = await getAdminOverview(null, testDb);
 
     expect(overview.team).toBeNull();
     expect(overview.teammates).toEqual([]);
@@ -112,7 +112,7 @@ describe("getAdminOverview", () => {
     await makeTeammate(team.id, "Bob", { order: 1, active: false, discordId: "222" });
     await makeTeammate(team.id, "Alice", { order: 0, isCoach: true, discordId: "111" });
 
-    const overview = await getAdminOverview(testDb);
+    const overview = await getAdminOverview(null, testDb);
 
     expect(overview.team).toMatchObject({ id: team.id, name: "GO//NEXT", inviteToken: team.inviteToken });
     expect(overview.teammates).toMatchObject([
@@ -126,15 +126,39 @@ describe("getAdminOverview", () => {
     await makeTeammate(team.id, "Alice");
     await makeUser("Newcomer", "333");
 
-    const overview = await getAdminOverview(testDb);
+    const overview = await getAdminOverview(null, testDb);
 
     expect(overview.unassignedUsers).toMatchObject([{ name: "Newcomer", discordId: "333" }]);
+  });
+
+  it("lists every team by name and shows the one asked for", async () => {
+    const zeta = await makeTeam("Zeta");
+    const alpha = await makeTeam("Alpha");
+    await makeTeammate(zeta.id, "Zed");
+    await makeTeammate(alpha.id, "Al");
+
+    const overview = await getAdminOverview(zeta.id, testDb);
+
+    expect(overview.teams).toMatchObject([
+      { id: alpha.id, name: "Alpha", memberCount: 1 },
+      { id: zeta.id, name: "Zeta", memberCount: 1 },
+    ]);
+    expect(overview.team?.id).toBe(zeta.id);
+    expect(overview.teammates.map((t) => t.name)).toEqual(["Zed"]);
+  });
+
+  it("falls back to the first team by name when none (or an unknown one) is asked for", async () => {
+    await makeTeam("Zeta");
+    const alpha = await makeTeam("Alpha");
+
+    expect((await getAdminOverview(null, testDb)).team?.id).toBe(alpha.id);
+    expect((await getAdminOverview("missing", testDb)).team?.id).toBe(alpha.id);
   });
 
   it("reports a null Discord id for a user with no linked Discord account", async () => {
     await makeUser("NoDiscord");
 
-    const overview = await getAdminOverview(testDb);
+    const overview = await getAdminOverview(null, testDb);
 
     expect(overview.unassignedUsers[0].discordId).toBeNull();
   });

@@ -52,7 +52,21 @@ export default async function JoinPage({
     );
   }
 
-  await joinTeamByInviteToken(token, session.user.id);
+  const result = await joinTeamByInviteToken(token, session.user.id);
+
+  if (result.status === "on-another-team") {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-2 px-6 text-center">
+        <p className="font-mono text-caption font-semibold uppercase tracking-widest text-warning">
+          Already on a team
+        </p>
+        <h1 className="text-title font-bold text-text-primary">You&apos;re on {result.teamName}</h1>
+        <p className="text-body text-text-muted">
+          A Discord account can only be on one team, so this invite to {team.name} wasn&apos;t used.
+        </p>
+      </div>
+    );
+  }
 
   redirect("/");
 }

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GO//NEXT — public expansion wireframes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#0f1923;--surface:#16212c;--raised:#1c2833;--border:#26333f;--line:#3a4a57;--text:#ece8e1;--muted:#8b99a3;--accent:#ff4655;--accent-b:#ff7a85;--accent-d:#3d141a;--ok:#4cff7e;--warn:#ffb020;--bad:#ff4d5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+a{color:var(--accent-b)}
+.mono{font-family:'JetBrains Mono',monospace}
+.wrap{max-width:1360px;margin:0 auto;padding:48px 32px 96px}
+h1{font-size:32px;margin:0 0 8px;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+.lede{color:var(--muted);max-width:760px;margin:0 0 24px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:48px}
+.toc a{padding:6px 12px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--text);font-size:13px}
+.toc a:hover{border-color:var(--accent)}
+h2.section{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-b);margin:64px 0 16px}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:16px;background:#0c141c}
+/* screen layout */
+.screen{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-bottom:56px;align-items:start}
+@media(max-width:1000px){.screen{grid-template-columns:1fr}}
+.screen h3{grid-column:1/-1;margin:0;font-size:20px}
+.screen h3 .mono{font-size:13px;color:var(--muted);font-weight:500;margin-left:8px}
+.browser{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.url{flex:1;padding:4px 12px;border-radius:6px;background:var(--bg);color:var(--muted);font:12px 'JetBrains Mono',monospace}
+.page{padding:24px}
+.notes{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.notes h4{margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.notes ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:14px}
+.notes .phase{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--accent-d);color:var(--accent-b);margin-left:4px}
+/* wire primitives */
+.nav{display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:24px;flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.02em}.logo b{color:var(--accent)}
+.spacer{flex:1}
+.link{color:var(--muted);font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0f1923}
+.btn.danger{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}
+.eyebrow{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:800px){.grid3,.grid2{grid-template-columns:1fr}}
+.ph{border:1.5px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field label{font-size:13px;font-weight:600}
+.input{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.hint{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.chip.coach{border-color:var(--accent);color:var(--accent-b)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip.off{border-color:var(--bad);color:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap}
+.tabs span{padding:10px 14px;font-size:14px;color:var(--muted)}
+.tabs span.on{color:var(--text);box-shadow:inset 0 -2px var(--accent)}
+.sched{display:grid;grid-template-columns:140px repeat(7,minmax(0,1fr));gap:4px;font-size:12px}
+.sched .h{color:var(--muted);text-align:center;padding:4px 0;font-family:'JetBrains Mono',monospace}
+.sched .n{display:flex;align-items:center;gap:8px;padding-right:8px}
+.av{width:24px;height:24px;border-radius:50%;background:var(--line);flex:none}
+.c{height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;color:#0f1923}
+.c.a{background:var(--ok)}.c.t{background:var(--warn)}.c.u{background:var(--bad)}.c.x{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.c.m{outline:2px solid var(--accent);outline-offset:1px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--border)}
+td{padding:10px 8px;border-bottom:1px solid var(--border)}
+.callout{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#0f1923;font:700 11px Inter,sans-serif;vertical-align:middle;margin:0 4px}
+.section-block{border-top:1px solid var(--border);padding-top:20px;margin-top:20px}
+.code{font:13px 'JetBrains Mono',monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GO//NEXT <span>— public expansion wireframes</span></h1>
+  <p class="lede">Low-to-mid-fidelity wireframes for opening GO//NEXT to any VALORANT Premier team. Uses the app's real palette. Numbered callouts on each screen map to the notes beside it and to the plan phases. Bracketed text like <span class="mono">[TEAM NAME]</span> is placeholder copy.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#map">Site map</a><a href="#landing">Landing</a><a href="#teams">My teams</a><a href="#create">Create team</a><a href="#schedule">Team schedule</a><a href="#settings">Team settings</a><a href="#admin">Operator console</a><a href="#account">Account</a>
+  </nav>
+
+  <h2 class="section" id="map">01 · Site map</h2>
+  <div class="scroll">
+<div style="position: relative; width: 1408px; height: 752px; background: #0f1923; color: #ece8e1; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px">
+
+<div style="position: absolute; left: 32px; top: 128px; width: 304px; height: 544px; box-sizing: border-box; background: #121e29; border: 1px solid #1f2c37; border-radius: 14px"></div>
+<div style="position: absolute; left: 368px; top: 128px; width: 640px; height: 544px; box-sizing: border-box; background: #121e29; border: 1px solid #1f2c37; border-radius: 14px"></div>
+<div style="position: absolute; left: 1040px; top: 128px; width: 304px; height: 544px; box-sizing: border-box; background: #1a1418; border: 1px solid #3d141a; border-radius: 14px"></div>
+
+<svg role="img" aria-label="From Landing page to Sign in with Discord" width="95" height="8" viewBox="0 0 95 8" preserveAspectRatio="none" style="position: absolute; left: 304px; top: 212px; width: 95px; height: 8px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 0 4 L 91 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+<svg role="img" aria-label="From Sign in with Discord to My teams" width="95" height="8" viewBox="0 0 95 8" preserveAspectRatio="none" style="position: absolute; left: 640px; top: 212px; width: 95px; height: 8px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 0 4 L 91 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+<svg role="img" aria-label="From My teams to Team schedule, picking a team" width="95" height="8" viewBox="0 0 95 8" preserveAspectRatio="none" style="position: absolute; left: 976px; top: 199px; width: 95px; height: 8px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 0 4 L 91 4" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+<svg role="img" aria-label="From Invite link up to Sign in with Discord, then joins the team" width="8" height="111" viewBox="0 0 8 111" preserveAspectRatio="none" style="position: absolute; left: 516px; top: 257px; width: 8px; height: 111px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 4 111 L 4 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+<svg role="img" aria-label="From My teams down to Create a team, when the user has no team yet" width="8" height="111" viewBox="0 0 8 111" preserveAspectRatio="none" style="position: absolute; left: 852px; top: 256px; width: 8px; height: 111px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-5" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 107" marker-end="url(#dc-arrow-head-filled-5)"></path></svg>
+<svg aria-hidden="true" width="48" height="8" viewBox="0 0 48 8" preserveAspectRatio="none" style="position: absolute; left: 976px; top: 404px; width: 48px; height: 8px; overflow: visible; fill: none; stroke: #ff4655; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M 0 4 L 48 4"></path></svg>
+<svg aria-hidden="true" width="8" height="179" viewBox="0 0 8 179" preserveAspectRatio="none" style="position: absolute; left: 1020px; top: 229px; width: 8px; height: 179px; overflow: visible; fill: none; stroke: #ff4655; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M 4 0 L 4 179"></path></svg>
+<svg role="img" aria-label="From Create a team to Team schedule, creator becomes Coach" width="47" height="8" viewBox="0 0 47 8" preserveAspectRatio="none" style="position: absolute; left: 1024px; top: 225px; width: 47px; height: 8px; overflow: visible; fill: none; stroke: #ff4655; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-6" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#ff4655" stroke="none" style="stroke: none; fill: #ff4655; fill: context-stroke"/></marker></defs><path d="M 0 4 L 43 4" marker-end="url(#dc-arrow-head-filled-6)"></path></svg>
+<svg role="img" aria-label="From Team schedule to Matches and Roster tabs" width="8" height="111" viewBox="0 0 8 111" preserveAspectRatio="none" style="position: absolute; left: 1188px; top: 256px; width: 8px; height: 111px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-7" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 107" marker-end="url(#dc-arrow-head-filled-7)"></path></svg>
+<svg role="img" aria-label="From Matches and Roster to Team settings, Coach only" width="8" height="111" viewBox="0 0 8 111" preserveAspectRatio="none" style="position: absolute; left: 1188px; top: 448px; width: 8px; height: 111px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-8" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 107" marker-end="url(#dc-arrow-head-filled-8)"></path></svg>
+<svg role="img" aria-label="From Landing page footer to Privacy and Terms" width="8" height="111" viewBox="0 0 8 111" preserveAspectRatio="none" style="position: absolute; left: 180px; top: 256px; width: 8px; height: 111px; overflow: visible; fill: none; stroke: #76858f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 6"><defs><marker id="dc-arrow-head-filled-9" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#76858f" stroke="none" style="stroke: none; fill: #76858f; fill: context-stroke"/></marker></defs><path d="M 4 0 L 4 107" marker-end="url(#dc-arrow-head-filled-9)"></path></svg>
+
+<div style="position: absolute; left: 64px; top: 176px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Landing page</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/</span></span></div>
+<div style="position: absolute; left: 400px; top: 176px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #3a4a57; border-radius: 10px"><span><b>Sign in with Discord</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">Auth.js · public OAuth app</span></span></div>
+<div style="position: absolute; left: 736px; top: 176px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>My teams</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/teams</span></span></div>
+<div style="position: absolute; left: 1072px; top: 176px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #3a4a57; border-radius: 10px"><span><b>Team schedule</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/t/{slug}</span></span></div>
+<div style="position: absolute; left: 64px; top: 368px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Privacy · Terms</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/privacy · /terms</span></span></div>
+<div style="position: absolute; left: 400px; top: 368px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #3a4a57; border-radius: 10px"><span><b>Invite link</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/join/{token}</span></span></div>
+<div style="position: absolute; left: 736px; top: 368px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Create a team</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/new · name, division, timezone</span></span></div>
+<div style="position: absolute; left: 1072px; top: 368px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #3a4a57; border-radius: 10px"><span><b>Matches · Roster</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/t/{slug}/matches · /roster</span></span></div>
+<div style="position: absolute; left: 400px; top: 560px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Operator console</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/admin · ADMIN_DISCORD_IDS</span></span></div>
+<div style="position: absolute; left: 736px; top: 560px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Account</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">/account · export · delete</span></span></div>
+<div style="position: absolute; left: 1072px; top: 560px; width: 240px; height: 80px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #16212c; border: 2px solid #ff4655; border-radius: 10px"><span><b>Team settings</b><br><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b99a3">timezone · Discord bot · invite</span></span></div>
+
+<div style="position: absolute; left: 64px; top: 40px; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">GO//NEXT <span style="color: #ff4655">— public site map</span></div>
+<div style="position: absolute; left: 64px; top: 84px; font-size: 13px; line-height: 18px; color: #8b99a3">Every team page lives under /t/{slug}; every server action checks the caller belongs to that team.</div>
+<div style="position: absolute; left: 1000px; top: 62px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #ff4655; border-radius: 4px"></div>
+<div style="position: absolute; left: 1024px; top: 60px; font-size: 13px; line-height: 20px; color: #ece8e1">New screen</div>
+<div style="position: absolute; left: 1124px; top: 62px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #3a4a57; border-radius: 4px"></div>
+<div style="position: absolute; left: 1148px; top: 60px; font-size: 13px; line-height: 20px; color: #ece8e1">Exists today, re-scoped</div>
+<div style="position: absolute; left: 48px; top: 140px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #8b99a3">PUBLIC</div>
+<div style="position: absolute; left: 384px; top: 140px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #8b99a3">AUTH &amp; ACCOUNT</div>
+<div style="position: absolute; left: 1056px; top: 140px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #ff7a85">TEAM WORKSPACE</div>
+<div style="position: absolute; left: 532px; top: 304px; width: 80px; text-align: center; font-size: 13px; line-height: 16px; color: #8b99a3">joins team</div>
+<div style="position: absolute; left: 868px; top: 304px; width: 96px; text-align: center; font-size: 13px; line-height: 16px; color: #8b99a3">no team yet</div>
+</div>
+  </div>
+
+  <h2 class="section">02 · Public &amp; onboarding</h2>
+
+  <!-- LANDING -->
+  <section class="screen" id="landing">
+    <h3>Landing page <span class="mono">/</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><span class="spacer"></span><span class="link">Features</span><span class="link">Discord bot</span><button class="btn sm">Sign in with Discord</button><span class="callout">1</span></div>
+        <div class="grid2" style="align-items:center;gap:32px;padding:24px 0">
+          <div>
+            <div class="eyebrow">For VALORANT Premier teams</div>
+            <h2 style="font-size:36px;line-height:1.15;margin:12px 0">Know who's in before the match window opens.</h2>
+            <p class="muted">[One-line pitch: weekly availability, match tracking and Discord pings for your Premier roster.]</p>
+            <div class="row" style="margin-top:20px"><button class="btn primary">Create your team</button><button class="btn">I have an invite link</button><span class="callout">2</span></div>
+          </div>
+          <div class="card">
+            <div class="tiny muted mono" style="margin-bottom:8px">PRODUCT PREVIEW <span class="callout">3</span></div>
+            <div class="sched">
+              <div></div><div class="h">M</div><div class="h">T</div><div class="h">W</div><div class="h">T</div><div class="h">F</div><div class="h">S</div><div class="h">S</div>
+              <div class="n"><span class="av"></span>Player 1</div><div class="c a"></div><div class="c a"></div><div class="c t"></div><div class="c a m"></div><div class="c u"></div><div class="c a"></div><div class="c x"></div>
+              <div class="n"><span class="av"></span>Player 2</div><div class="c a"></div><div class="c u"></div><div class="c a"></div><div class="c a m"></div><div class="c a"></div><div class="c t"></div><div class="c a"></div>
+              <div class="n"><span class="av"></span>Player 3</div><div class="c t"></div><div class="c a"></div><div class="c a"></div><div class="c t m"></div><div class="c x"></div><div class="c a"></div><div class="c a"></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid3" style="margin-top:8px">
+          <div class="card"><b>Availability grid</b><p class="muted small">Everyone sets their week; weekly defaults fill the rest.</p></div>
+          <div class="card"><b>Matches &amp; record</b><p class="muted small">Week maps, playoffs, win/loss per map.</p></div>
+          <div class="card"><b>Discord pings</b><p class="muted small">Roll call, 30-minute warning, Sunday reminder.</p></div>
+        </div>
+        <div class="section-block">
+          <div class="tiny muted mono" style="margin-bottom:12px">HOW IT WORKS</div>
+          <div class="grid3">
+            <div class="ph" style="height:72px">1 · Sign in with Discord, create a team</div>
+            <div class="ph" style="height:72px">2 · Share the invite link in your server</div>
+            <div class="ph" style="height:72px">3 · Add the bot for match-day pings</div>
+          </div>
+        </div>
+        <div class="section-block row small muted"><span>Privacy</span><span>Terms</span><span>Contact</span><span class="spacer"></span><span class="callout">4</span><span class="tiny">[Riot Games fan-content disclaimer]</span></div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Replaces today's "No team has been seeded" and AccessGate screens for signed-out visitors. <span class="phase">Phase 2</span></li>
+      <li>Two entry paths: create a team or follow an invite. Both go through Discord sign-in first.</li>
+      <li>Static product preview, not real data. A screenshot works too.</li>
+      <li>Privacy policy and Terms are needed for a public Discord OAuth app; the footer also carries Riot's required fan-project disclaimer. <span class="phase">Phase 6</span></li>
+    </ol></aside>
+  </section>
+
+  <!-- MY TEAMS -->
+  <section class="screen" id="teams">
+    <h3>My teams <span class="mono">/teams</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/teams</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><span class="spacer"></span><span class="link">Account</span><span class="av" aria-label="Your avatar"></span></div>
+        <h2 style="margin:0 0 16px;font-size:24px">Your teams <span class="callout">1</span></h2>
+        <div class="grid3">
+          <div class="card"><div class="row"><b>[TEAM NAME]</b><span class="spacer"></span><span class="chip coach">Coach</span></div><p class="small muted" style="margin:8px 0">[Division] · Eastern</p><div class="small">Next match: [date, time]</div><div class="small" style="color:var(--warn)">2 teammates haven't set next week</div></div>
+          <div class="card"><div class="row"><b>[TEAM NAME]</b><span class="spacer"></span><span class="chip">Teammate</span></div><p class="small muted" style="margin:8px 0">[Division] · Central</p><div class="small">Next match: [date, time]</div><div class="small muted">You're set for this week</div></div>
+          <div class="ph" style="min-height:140px;flex-direction:column;gap:10px"><b style="color:var(--text)">Create a team</b><span>You'll be its Coach</span><button class="btn primary sm">New team</button><span class="callout">2</span></div>
+        </div>
+        <div class="section-block">
+          <div class="field" style="max-width:520px"><label for="inv">Have an invite link? <span class="callout">3</span></label><div class="row"><div class="input" id="inv" style="flex:1">Paste invite link or code</div><button class="btn sm">Join</button></div></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Landing spot after sign-in. With exactly one team, skip straight to its schedule. <span class="phase">Phase 1</span></li>
+      <li>Shown on its own (no cards) when the user has no teams yet.</li>
+      <li>Only needed if one Discord account can be on several teams. That means changing <span class="mono">Teammate.userId @unique</span> to <span class="mono">@@unique([teamId, userId])</span>.</li>
+    </ol></aside>
+  </section>
+
+  <!-- CREATE TEAM -->
+  <section class="screen" id="create">
+    <h3>Create a team <span class="mono">/new</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/new</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><span class="spacer"></span><span class="link">Cancel</span></div>
+        <div class="row small" style="margin-bottom:24px"><span class="chip coach">1 Team</span><span class="muted">—</span><span class="chip">2 Invite</span><span class="muted">—</span><span class="chip">3 Discord bot (optional)</span><span class="callout">1</span></div>
+        <div class="grid2" style="gap:32px">
+          <form onsubmit="return false">
+            <div class="field"><label for="tn">Team name</label><div class="input" id="tn">e.g. [TEAM NAME]</div></div>
+            <div class="field"><label for="sl">Team URL <span class="callout">2</span></label><div class="input mono" id="sl">[your-domain]/t/<span style="color:var(--text)">team-name</span></div><span class="hint">Lowercase letters, numbers and dashes. Must be unique.</span></div>
+            <div class="field"><label for="dv">Premier division</label><div class="input" id="dv">Select division ▾</div></div>
+            <div class="field"><label for="tz">Team timezone <span class="callout">3</span></label><div class="input" id="tz">America/Chicago (detected) ▾</div><span class="hint">Match times, "this week" and Confirmed use this timezone.</span></div>
+            <button class="btn primary">Create team</button>
+          </form>
+          <div class="card" style="align-self:start"><div class="eyebrow" style="margin-bottom:8px">What happens next</div><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:8px"><li>You become the team's Coach. <span class="callout">4</span></li><li>You get an invite link to share in your Discord.</li><li>Optional: add the GO//NEXT bot for pings.</li></ul></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Replaces <span class="mono">prisma db seed</span>. Step 2 shows the invite link; step 3 is the Discord bot hookup, which can be skipped. <span class="phase">Phase 2</span></li>
+      <li>New <span class="mono">Team.slug</span> column; every team route moves under <span class="mono">/t/{slug}</span>.</li>
+      <li>New <span class="mono">Team.timezone</span> (IANA name) replaces the hard-coded <span class="mono">TEAM_TIMEZONE</span>. <span class="phase">Phase 3</span></li>
+      <li>Creator becomes Coach explicitly, so the "first to join becomes Coach" rule goes away. Rate-limit team creation per user. <span class="phase">Phase 5</span></li>
+    </ol></aside>
+  </section>
+
+  <h2 class="section">03 · Team workspace &amp; operator</h2>
+
+  <!-- SCHEDULE -->
+  <section class="screen" id="schedule">
+    <h3>Team schedule <span class="mono">/t/{slug}</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/t/team-name</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><button class="btn sm">[TEAM NAME] ▾</button><span class="callout">1</span><span class="spacer"></span><span class="small muted">Times in <b style="color:var(--text)">your time (CT)</b> · team uses ET</span><span class="callout">2</span><span class="av"></span></div>
+        <div class="tabs"><span class="on">Schedule</span><span>Matches</span><span>Roster</span><span>Settings</span><span class="callout" style="align-self:center">3</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px">
+          <div class="card" style="overflow-x:auto">
+            <div class="row small" style="margin-bottom:12px"><b>Week of [date range]</b><span class="spacer"></span><button class="btn sm">‹</button><button class="btn sm">This week</button><button class="btn sm">›</button></div>
+            <div class="sched" style="min-width:560px">
+              <div></div><div class="h">MON</div><div class="h">TUE</div><div class="h">WED</div><div class="h">THU</div><div class="h">FRI</div><div class="h">SAT</div><div class="h">SUN</div>
+              <div class="n"><span class="av"></span>You</div><div class="c a">A</div><div class="c a">A</div><div class="c t">T</div><div class="c a m">A</div><div class="c u">U</div><div class="c a">A</div><div class="c x">—</div>
+              <div class="n"><span class="av"></span>Teammate</div><div class="c a">A</div><div class="c u">U</div><div class="c a">A</div><div class="c a m">A</div><div class="c a">A</div><div class="c t">T</div><div class="c a">A</div>
+              <div class="n"><span class="av"></span>Teammate</div><div class="c t">T</div><div class="c a">A</div><div class="c a">A</div><div class="c t m">T</div><div class="c x">—</div><div class="c a">A</div><div class="c a">A</div>
+              <div class="n"><span class="av"></span>Teammate</div><div class="c x">—</div><div class="c x">—</div><div class="c x">—</div><div class="c a m">A</div><div class="c a">A</div><div class="c a">A</div><div class="c a">A</div>
+              <div class="n"><span class="av"></span>Teammate</div><div class="c a">A</div><div class="c a">A</div><div class="c u">U</div><div class="c u m">U</div><div class="c t">T</div><div class="c x">—</div><div class="c a">A</div>
+            </div>
+            <div class="row tiny muted" style="margin-top:12px"><span>A Available</span><span>T Tentative</span><span>U Unavailable</span><span>— Not set</span><span>Outlined = match day</span></div>
+          </div>
+          <div style="display:grid;gap:16px;align-content:start">
+            <div class="card"><div class="eyebrow" style="margin-bottom:6px">Next match</div><b>THU · [time]</b><div class="small muted">[Map]</div><div class="small" style="margin-top:8px">3 / 5 confirmed</div></div>
+            <div class="card"><div class="eyebrow" style="margin-bottom:6px">Record</div><div class="small muted">[W–L]</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Team switcher, shown only for people on more than one team. The team comes from the URL slug, never <span class="mono">findFirst()</span>. <span class="phase">Phase 1</span></li>
+      <li>Times shown in the viewer's timezone, with the team's timezone noted. "Confirmed" still uses the team's timezone. <span class="phase">Phase 3</span></li>
+      <li>Matches and Roster keep their current UI. Every server action behind them checks the caller is on this team (and is Coach where needed). <span class="phase">Phase 1</span></li>
+    </ol></aside>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="settings">
+    <h3>Team settings <span class="mono">/t/{slug}/settings</span> <span class="muted small">Coach only</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/t/team-name/settings</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><button class="btn sm">[TEAM NAME] ▾</button><span class="spacer"></span><span class="av"></span></div>
+        <div class="tabs"><span>Schedule</span><span>Matches</span><span>Roster</span><span class="on">Settings</span></div>
+        <div class="grid2" style="gap:24px;align-items:start">
+          <div>
+            <h4 style="margin:0 0 12px">General <span class="callout">1</span></h4>
+            <div class="field"><label for="s1">Team name</label><div class="input" id="s1">[TEAM NAME]</div></div>
+            <div class="field"><label for="s2">Team URL</label><div class="input mono" id="s2">/t/team-name</div><span class="hint">Changing this breaks old links.</span></div>
+            <div class="field"><label for="s3">Timezone</label><div class="input" id="s3">America/New_York ▾</div></div>
+            <div class="field"><label for="s4">Division</label><div class="input" id="s4">[Division] ▾</div></div>
+            <button class="btn primary sm">Save</button>
+            <div class="section-block">
+              <h4 style="margin:0 0 12px">Invite link</h4>
+              <div class="row"><div class="code" style="flex:1">[your-domain]/join/••••••••</div><button class="btn sm">Copy</button><button class="btn sm">Regenerate</button></div>
+            </div>
+          </div>
+          <div>
+            <h4 style="margin:0 0 12px">Discord pings <span class="callout">2</span></h4>
+            <div class="card" style="display:grid;gap:12px">
+              <div class="row"><b>Bot status</b><span class="spacer"></span><span class="chip off">Not connected</span></div>
+              <div class="small"><b>1.</b> Add the GO//NEXT bot to your server</div>
+              <button class="btn sm" style="justify-self:start">Add bot to Discord</button>
+              <div class="small"><b>2.</b> In the channel you want pings in, run:</div>
+              <div class="code">/gonext link <span style="color:var(--accent-b)">[LINK-CODE]</span></div>
+              <div class="hint">Code expires in 15 minutes. Regenerate</div>
+              <div class="small"><b>3.</b> Choose pings</div>
+              <div class="small" style="display:grid;gap:6px"><span>☑ Match-day roll call</span><span>☑ 30-minute warning</span><span>☑ Sunday reminder for unset days</span></div>
+            </div>
+            <div class="section-block">
+              <h4 style="margin:0 0 12px;color:var(--bad)">Danger zone <span class="callout">3</span></h4>
+              <div class="row" style="margin-bottom:10px"><span class="small" style="flex:1">Transfer Coach to another teammate</span><button class="btn sm">Transfer</button></div>
+              <div class="row"><span class="small" style="flex:1">Delete team and all its data</span><button class="btn danger sm">Delete team</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>New page, Coach only. The invite link moves here from the Roster page. <span class="phase">Phase 2–3</span></li>
+      <li>Option A, a public bot: store <span class="mono">discordGuildId</span> and <span class="mono">channelId</span> on <span class="mono">Team</span>, and the pings endpoint returns pings for every linked team. The bot has to move off your laptop onto real hosting. Option B would replace this card with a "paste webhook URL" field. <span class="phase">Phase 4</span></li>
+      <li>Deleting a team needs a typed confirmation and should cascade Matches, WeekMaps, Teammates, Availability and WeeklyDefaults.</li>
+    </ol></aside>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="screen" id="admin">
+    <h3>Operator console <span class="mono">/admin</span> <span class="muted small">ADMIN_DISCORD_IDS only</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/admin</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><span class="chip coach">Operator</span><span class="spacer"></span><span class="av"></span></div>
+        <div class="grid3" style="margin-bottom:20px"><div class="card"><div class="tiny muted">Teams</div><div style="font-size:24px;font-weight:700">—</div></div><div class="card"><div class="tiny muted">Users</div><div style="font-size:24px;font-weight:700">—</div></div><div class="card"><div class="tiny muted">Bot-linked teams</div><div style="font-size:24px;font-weight:700">—</div></div></div>
+        <div class="tabs"><span class="on">Teams</span><span>Users</span><span>Reports</span><span class="callout" style="align-self:center">1</span></div>
+        <div class="row" style="margin-bottom:12px"><div class="input" style="flex:1;max-width:360px">Search teams or Discord IDs</div></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Team</th><th>Slug</th><th>Members</th><th>Coach</th><th>Created</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>[TEAM NAME]</td><td class="mono small">team-name</td><td>[n]</td><td>[coach]</td><td>[date]</td><td><span class="chip ok">Active</span></td><td><button class="btn sm">Open</button> <button class="btn danger sm">Disable</button></td></tr>
+            <tr><td>[TEAM NAME]</td><td class="mono small">team-name-2</td><td>[n]</td><td>[coach]</td><td>[date]</td><td><span class="chip off">Disabled</span></td><td><button class="btn sm">Open</button> <button class="btn sm">Enable</button></td></tr>
+          </tbody>
+        </table></div>
+        <div class="hint" style="margin-top:12px">Open → view a team's roster with today's admin tools (add, deactivate, promote) scoped to that team. <span class="callout">2</span></div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Today <span class="mono">/admin</span> manages "the" team. It becomes a list of every team plus a Users tab. A Reports tab is optional, for abuse reports. <span class="phase">Phase 5</span></li>
+      <li>Existing <span class="mono">lib/admin.ts</span> functions are reused, but each one takes a <span class="mono">teamId</span> instead of calling <span class="mono">findFirst()</span>. Add a <span class="mono">Team.disabled</span> flag.</li>
+    </ol></aside>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section class="screen" id="account">
+    <h3>Account <span class="mono">/account</span></h3>
+    <div class="browser">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">[your-domain]/account</div></div>
+      <div class="page">
+        <div class="nav"><span class="logo">GO<b>//</b>NEXT</span><span class="spacer"></span><span class="av"></span></div>
+        <div class="row" style="margin-bottom:20px"><span class="av" style="width:56px;height:56px"></span><div><b>[Discord name]</b><div class="small muted">Signed in with Discord</div></div></div>
+        <div class="grid2">
+          <div class="card"><b>Your teams</b><div class="small muted" style="margin:8px 0">[TEAM NAME] · Coach<br>[TEAM NAME] · Teammate</div><button class="btn sm">Leave a team</button></div>
+          <div class="card"><b>Your data</b> <span class="callout">1</span><p class="small muted">Download everything GO//NEXT stores about you, or delete your account.</p><div class="row"><button class="btn sm">Export data</button><button class="btn danger sm">Delete account</button></div></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><h4>Notes</h4><ol>
+      <li>Needed for the privacy policy. Deleting an account removes or anonymizes Availability rows. If the user is a team's only Coach, block the delete until they transfer Coach. <span class="phase">Phase 6</span></li>
+    </ol></aside>
+  </section>
+</div>
+</body>
+</html>

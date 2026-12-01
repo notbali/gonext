@@ -21,22 +21,22 @@ import {
 
 export default async function RosterPage() {
   const session = await auth();
+  const teamId = session?.teamId;
 
-  const [team, schedule] = await Promise.all([
-    db.team.findFirst({
-      include: {
-        teammates: { orderBy: { order: "asc" }, include: { user: true } },
-      },
-    }),
-    getScheduleData(nowInTeamTimezone(), new Date(), db, 1),
-  ]);
+  const [team, schedule] = teamId
+    ? await Promise.all([
+        db.team.findUnique({
+          where: { id: teamId },
+          include: {
+            teammates: { orderBy: { order: "asc" }, include: { user: true } },
+          },
+        }),
+        getScheduleData(teamId, nowInTeamTimezone(), new Date(), db, 1),
+      ])
+    : [null, null];
 
-  if (!team) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center text-body text-text-muted">
-        No team has been seeded yet.
-      </div>
-    );
+  if (!session?.teammateId || !team) {
+    return <AccessGate isSignedIn={Boolean(session?.user)} />;
   }
 
   const completenessById = new Map(schedule?.teammates.map((t) => [t.id, completenessOf(t)]) ?? []);
@@ -44,11 +44,7 @@ export default async function RosterPage() {
   const active = team.teammates.filter((t) => t.active);
   const inactive = team.teammates.filter((t) => !t.active);
   const hasActiveCoach = active.some((t) => t.isCoach);
-  const currentTeammate = active.find((t) => t.id === session?.teammateId);
-
-  if (!session?.teammateId) {
-    return <AccessGate isSignedIn={Boolean(session?.user)} />;
-  }
+  const currentTeammate = active.find((t) => t.id === session.teammateId);
 
   const unset = isCoach && schedule ? unsetForRestOfWeek(schedule.teammates, schedule.weekDates, new Date()) : [];
   const discordIds = unset.length ? await loadDiscordIds(unset.map((t) => t.id)) : new Map<string, string | null>();

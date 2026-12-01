@@ -19,6 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       ]);
       session.user.id = user.id;
       session.teammateId = teammate?.id ?? null;
+      session.teamId = teammate?.teamId ?? null;
       session.isCoach = teammate?.isCoach ?? false;
       session.isAdmin = isAdmin;
       return session;

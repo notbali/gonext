@@ -24,18 +24,20 @@ export interface ScheduleData {
 }
 
 /**
- * Loads the (single, for now) team's schedule for the `weekCount` calendar
- * weeks starting with the week containing `weekReference`. `today` is the
- * real current date, used to decide which matches count as "upcoming"
- * regardless of which week is being viewed.
+ * Loads `teamId`'s schedule for the `weekCount` calendar weeks starting with
+ * the week containing `weekReference`, or null if there's no such team.
+ * `today` is the real current date, used to decide which matches count as
+ * "upcoming" regardless of which week is being viewed.
  */
 export async function getScheduleData(
+  teamId: string,
   weekReference: Date,
   today: Date,
   db: PrismaClient = defaultDb,
   weekCount: number = WEEKS_AHEAD,
 ): Promise<ScheduleData | null> {
-  const team = await db.team.findFirst({
+  const team = await db.team.findUnique({
+    where: { id: teamId },
     include: {
       teammates: {
         where: { active: true },

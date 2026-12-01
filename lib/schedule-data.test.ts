@@ -20,11 +20,28 @@ const REFERENCE = new Date(2026, 8, 3, 12);
 const TODAY = REFERENCE;
 
 describe("getScheduleData", () => {
+  it("returns null for a team that doesn't exist", async () => {
+    expect(await getScheduleData("missing", REFERENCE, TODAY, testDb)).toBeNull();
+  });
+
+  it("loads only the requested team's teammates and matches", async () => {
+    const rivals = await makeTeam();
+    await makeTeammate(rivals.id, "Their player");
+    await testDb.match.create({ data: { teamId: rivals.id, date: new Date(2026, 8, 4, 19) } });
+    const team = await makeTeam();
+    await makeTeammate(team.id, "Alice");
+
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
+
+    expect(schedule!.teammates.map((t) => t.name)).toEqual(["Alice"]);
+    expect(schedule!.matches).toEqual([]);
+  });
+
   it("spans WEEKS_AHEAD calendar weeks of dates by default", async () => {
     const team = await makeTeam();
     await makeTeammate(team.id, "Alice");
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.weekDates).toHaveLength(WEEKS_AHEAD * 7);
     expect(schedule!.weekDates[0].getDate()).toBe(31); // Mon Aug 31
@@ -35,7 +52,7 @@ describe("getScheduleData", () => {
     const team = await makeTeam();
     await makeTeammate(team.id, "Alice");
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb, 2);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb, 2);
 
     expect(schedule!.weekDates).toHaveLength(14);
   });
@@ -54,7 +71,7 @@ describe("getScheduleData", () => {
       },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     const dayIndex = schedule!.weekDates.findIndex(
       (d) => d.getFullYear() === 2026 && d.getMonth() === 8 && d.getDate() === 14,
@@ -74,7 +91,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 8, 16, 19) },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches).toHaveLength(1);
     expect(schedule!.matches[0].availabilityCollected).toBe(true);
@@ -87,7 +104,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 10, 1, 19) }, // Nov 1, well past WEEKS_AHEAD
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches[0].availabilityCollected).toBe(false);
   });
@@ -103,7 +120,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 8, 16, 19) },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches[0].map).toBe("BIND");
   });
@@ -115,7 +132,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 8, 16, 19) },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches[0].map).toBeNull();
   });
@@ -130,7 +147,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 8, 16, 19), isPlayoffs: true },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches[0]).toMatchObject({ isPlayoffs: true, map: null });
   });
@@ -142,7 +159,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 10, 1, 19), isPlayoffs: true }, // Nov 1, past WEEKS_AHEAD
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.playoffsMatch).toMatchObject({ isPlayoffs: true });
   });
@@ -156,7 +173,7 @@ describe("getScheduleData", () => {
       data: { teamId: team.id, date: new Date(2026, 8, 10, 19), isPlayoffs: true },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.matches).toHaveLength(2);
     expect(schedule!.matches.some((m) => m.isPlayoffs)).toBe(false);
@@ -168,7 +185,7 @@ describe("getScheduleData", () => {
     await makeTeammate(team.id, "Alice");
     await testDb.match.create({ data: { teamId: team.id, date: new Date(2026, 8, 8, 19) } });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.playoffsMatch).toBeNull();
   });
@@ -182,7 +199,7 @@ describe("getScheduleData notes", () => {
       data: { teammateId: alice.id, date: new Date(2026, 7, 31), status: "tentative", note: "might be late" },
     });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.teammates[0].week[0]).toEqual({ status: "tentative", note: "might be late" });
   });
@@ -195,7 +212,7 @@ describe("getScheduleData weekly defaults", () => {
     // dayOfWeek 1 = Tuesday; REFERENCE's week starts Mon Aug 31, so Tue Sep 1 is index 1.
     await testDb.weeklyDefault.create({ data: { teammateId: alice.id, dayOfWeek: 1, status: "available", timeRange: "7PM–11PM" } });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
     const week = schedule!.teammates[0].week;
 
     expect(week[1]).toEqual({ status: "available", timeRange: "7PM–11PM", fromDefault: true });
@@ -209,7 +226,7 @@ describe("getScheduleData weekly defaults", () => {
     await testDb.weeklyDefault.create({ data: { teammateId: alice.id, dayOfWeek: 1, status: "available" } });
     await testDb.availability.create({ data: { teammateId: alice.id, date: new Date(2026, 8, 1), status: "unavailable" } });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.teammates[0].week[1]).toMatchObject({ status: "unavailable" });
     expect(schedule!.teammates[0].week[1].fromDefault).toBeUndefined();
@@ -221,7 +238,7 @@ describe("getScheduleData weekly defaults", () => {
     await testDb.weeklyDefault.create({ data: { teammateId: alice.id, dayOfWeek: 1, status: "available" } });
     await testDb.availability.create({ data: { teammateId: alice.id, date: new Date(2026, 8, 1), status: "not-set", note: "late" } });
 
-    const schedule = await getScheduleData(REFERENCE, TODAY, testDb);
+    const schedule = await getScheduleData(team.id, REFERENCE, TODAY, testDb);
 
     expect(schedule!.teammates[0].week[1]).toEqual({ status: "available", note: "late", fromDefault: true });
   });
